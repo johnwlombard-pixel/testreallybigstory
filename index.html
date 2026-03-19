@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Really Big Story</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --ink:#1a1208;--parchment:#f7f3ec;--parchment-mid:#ede7d9;--parchment-dark:#d4c9b5;
+    --accent:#7a3e1a;--accent-light:#b5622e;--accent-faint:#f0e4d7;
+    --gold:#c49a2c;--muted:#6b5e4e;--green:#2d5a3d;--green-light:#e8f2ec;
+    --red:#8b2e2e;--blue:#1e3d5c;--blue-light:#e8eef5;
+    --locked:#4a3a1a;--locked-bg:#fdf3dc;--locked-border:#e8c96a;
+  }
+  body{background:var(--parchment);font-family:'Crimson Pro',serif;color:var(--ink);min-height:100vh;}
+  .top-bar{background:var(--ink);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:52px;border-bottom:2px solid var(--gold);}
+  .top-bar-title{font-family:'Playfair Display',serif;font-size:18px;color:var(--gold);letter-spacing:.04em;}
+  .top-bar-title em{font-style:italic;color:#e8c97a;}
+  .top-bar-nav{display:flex;gap:1.5rem;align-items:center;}
+  .top-bar-nav a{font-family:'Crimson Pro',serif;font-size:13px;color:#d4c9b5;text-decoration:none;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;}
+  .top-bar-nav a:hover,.top-bar-nav a.active-nav{color:var(--gold);}
+  .role-badge{font-size:11px;padding:3px 10px;border-radius:20px;letter-spacing:.06em;text-transform:uppercase;}
+  .role-contributor{background:var(--accent);color:#fff3e8;}
+  .role-editor{background:var(--gold);color:var(--ink);}
+  .page-nav{background:var(--parchment-mid);border-bottom:1px solid var(--parchment-dark);padding:.75rem 2rem;display:flex;align-items:center;gap:1rem;}
+  .page-label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+  .ptab{font-family:'Crimson Pro',serif;font-size:13px;padding:5px 14px;border-radius:3px;border:1px solid var(--parchment-dark);background:var(--parchment);color:var(--muted);cursor:pointer;transition:all .15s;}
+  .ptab:hover{border-color:var(--accent-light);color:var(--accent);}
+  .ptab.active{background:var(--ink);border-color:var(--ink);color:var(--gold);}
+  .page{display:none;}
+  .page.active{display:block;}
+
+  /* HERO */
+  .hero{background:var(--ink);padding:2.5rem 2rem 2rem;text-align:center;}
+  .hero-eyebrow{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:.75rem;}
+  .hero-title{font-family:'Playfair Display',serif;font-size:clamp(26px,5vw,48px);color:var(--parchment);line-height:1.15;}
+  .hero-title em{color:var(--gold);font-style:italic;}
+  .hero-opening{font-size:19px;color:#d4c9b5;font-style:italic;margin:1.25rem auto 0;max-width:480px;line-height:1.6;}
+  .hero-stats{display:flex;justify-content:center;gap:2.5rem;margin-top:1.75rem;padding-top:1.25rem;border-top:1px solid rgba(196,154,44,.3);}
+  .hero-stat-num{font-family:'Playfair Display',serif;font-size:26px;color:var(--gold);display:block;}
+  .hero-stat-label{font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;}
+
+  /* READ LAYOUT */
+  .read-main{max-width:1100px;margin:0 auto;padding:2rem 1.5rem;display:grid;grid-template-columns:1fr 320px;gap:2rem;}
+  .section-label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem;padding-bottom:.5rem;border-bottom:1px solid var(--parchment-dark);}
+  .chapter-nav{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.5rem;}
+  .chapter-btn{font-family:'Crimson Pro',serif;font-size:14px;padding:6px 14px;border-radius:3px;border:1px solid var(--parchment-dark);background:var(--parchment);color:var(--muted);cursor:pointer;transition:all .15s;}
+  .chapter-btn:hover{border-color:var(--accent-light);color:var(--accent);}
+  .chapter-btn.active{background:var(--ink);border-color:var(--ink);color:var(--gold);}
+
+  /* AI SUMMARY */
+  .ai-summary{background:var(--accent-faint);border-left:3px solid var(--accent-light);border-radius:0 4px 4px 0;padding:1rem 1.25rem;margin-bottom:1.5rem;}
+  .ai-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.4rem;}
+  .ai-summary-short p{font-size:15px;line-height:1.65;color:var(--accent);font-style:italic;}
+  .ai-summary-long{display:none;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--parchment-dark);}
+  .ai-summary-long.open{display:block;}
+  .ai-summary-long p{font-size:14px;line-height:1.7;color:var(--accent);margin-bottom:.6rem;}
+  .ai-summary-long p:last-child{margin-bottom:0;}
+  .expand-btn{background:none;border:none;font-family:'Crimson Pro',serif;font-size:13px;color:var(--accent-light);cursor:pointer;padding:0;margin-top:.6rem;display:flex;align-items:center;gap:4px;}
+  .expand-btn:hover{color:var(--accent);}
+  .exp-arrow{display:inline-block;transition:transform .2s;font-size:10px;}
+  .exp-arrow.open{transform:rotate(180deg);}
+
+  /* CHARACTERS */
+  .chars-panel{background:#fff;border:1px solid var(--parchment-dark);border-radius:4px;margin-bottom:1.5rem;overflow:hidden;}
+  .chars-hdr{background:var(--parchment-mid);padding:.65rem 1.25rem;border-bottom:1px solid var(--parchment-dark);display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+  .chars-hdr h3{font-family:'Playfair Display',serif;font-size:14px;font-weight:400;color:var(--ink);}
+  .chars-arrow{font-size:12px;color:var(--muted);transition:transform .2s;display:inline-block;}
+  .chars-arrow.open{transform:rotate(180deg);}
+  .chars-body{display:none;padding:1rem;}
+  .chars-body.open{display:block;}
+  .cf-bar{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem;}
+  .cf{font-family:'Crimson Pro',serif;font-size:12px;padding:3px 10px;border-radius:20px;border:1px solid var(--parchment-dark);background:var(--parchment);color:var(--muted);cursor:pointer;transition:all .15s;}
+  .cf:hover{border-color:var(--accent-light);color:var(--accent);}
+  .cf.active{background:var(--ink);border-color:var(--ink);color:var(--gold);}
+  .char-grid{display:grid;gap:.75rem;}
+  .char-card{background:var(--parchment);border:1px solid var(--parchment-dark);border-radius:4px;padding:.85rem;cursor:pointer;transition:border-color .15s;}
+  .char-card:hover{border-color:var(--accent-light);}
+  .char-card.expanded{border-color:var(--accent);background:var(--accent-faint);}
+  .char-top{display:flex;align-items:center;gap:.65rem;margin-bottom:.4rem;}
+  .char-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;}
+  .char-name{font-family:'Playfair Display',serif;font-size:14px;color:var(--ink);}
+  .char-role-tag{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-top:1px;}
+  .char-snippet{font-size:13px;line-height:1.55;color:var(--muted);font-style:italic;}
+  .char-detail{display:none;margin-top:.65rem;padding-top:.65rem;border-top:1px solid var(--parchment-dark);}
+  .char-detail.open{display:block;}
+  .char-detail p{font-size:13px;line-height:1.6;color:var(--ink);margin-bottom:.4rem;}
+  .char-dl{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.2rem;margin-top:.5rem;}
+  .char-appears{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.35rem;}
+  .ch-pill{font-size:11px;padding:2px 7px;border-radius:20px;background:var(--ink);color:var(--gold);}
+
+  /* STORY */
+  .story-card{background:#fff;border:1px solid var(--parchment-dark);border-radius:4px;overflow:hidden;margin-bottom:1.5rem;}
+  .story-card-hdr{background:var(--parchment-mid);padding:.75rem 1.25rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--parchment-dark);}
+  .story-ch-label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+  .story-meta{display:flex;align-items:center;gap:.75rem;font-size:13px;color:var(--muted);}
+  .av-row{display:flex;}
+  .av{width:22px;height:22px;border-radius:50%;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;margin-left:-6px;flex-shrink:0;}
+  .av:first-child{margin-left:0;}
+  .story-body{padding:1.5rem 1.75rem;}
+  .story-body p{font-size:18px;line-height:1.85;color:var(--ink);margin-bottom:1.2rem;}
+  .story-body p:last-child{margin-bottom:0;}
+
+  /* BUTTONS */
+  .btn{font-family:'Crimson Pro',serif;font-size:15px;padding:8px 20px;border-radius:3px;border:none;cursor:pointer;transition:all .15s;letter-spacing:.03em;white-space:nowrap;}
+  .btn-gold{background:var(--gold);color:var(--ink);}
+  .btn-gold:hover{background:#d4aa3a;}
+  .btn-ghost{background:transparent;border:1px solid var(--parchment-dark);color:var(--parchment);}
+  .btn-ghost:hover{border-color:var(--gold);color:var(--gold);}
+  .btn-gd{background:transparent;border:1px solid var(--parchment-dark);color:var(--muted);}
+  .btn-gd:hover{border-color:var(--accent-light);color:var(--accent);}
+  .btn-sm{font-size:13px;padding:5px 14px;}
+
+  /* CTA BAR */
+  .cta-bar{background:var(--ink);border-radius:4px;padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.5rem;}
+  .cta-bar-text{font-size:15px;color:#d4c9b5;font-style:italic;}
+
+  /* SIDEBAR */
+  .sc{background:#fff;border:1px solid var(--parchment-dark);border-radius:4px;overflow:hidden;margin-bottom:1.25rem;}
+  .sc-head{background:var(--parchment-mid);padding:.6rem 1rem;border-bottom:1px solid var(--parchment-dark);}
+  .sc-head h3{font-family:'Playfair Display',serif;font-size:14px;font-weight:400;color:var(--ink);}
+  .sc-body{padding:1rem;}
+  .goal{padding:.75rem 0;border-bottom:1px solid var(--parchment-mid);}
+  .goal:last-child{border-bottom:none;padding-bottom:0;}
+  .goal-top{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;margin-bottom:.35rem;}
+  .goal-title{font-size:14px;line-height:1.4;color:var(--ink);flex:1;}
+  .sp{font-size:10px;padding:2px 8px;border-radius:20px;white-space:nowrap;letter-spacing:.06em;text-transform:uppercase;}
+  .sp-prog{background:var(--blue-light);color:var(--blue);}
+  .sp-open{background:var(--green-light);color:var(--green);}
+  .sp-done{background:var(--parchment-mid);color:var(--muted);}
+  .pbar{height:4px;background:var(--parchment-mid);border-radius:2px;overflow:hidden;margin-bottom:.3rem;}
+  .pfill{height:100%;border-radius:2px;background:var(--blue);}
+  .goal-meta{font-size:12px;color:var(--muted);}
+  .cr{display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--parchment-mid);}
+  .cr:last-child{border-bottom:none;}
+  .cr-av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;}
+  .cr-name{font-size:14px;color:var(--ink);}
+  .cr-words{font-size:12px;color:var(--muted);}
+  .tab-bar{display:flex;border-bottom:1px solid var(--parchment-dark);}
+  .tab{font-family:'Crimson Pro',serif;font-size:14px;padding:.5rem 1rem;border:none;background:transparent;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;}
+  .tab:hover{color:var(--ink);}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+  .tab-content{display:none;}
+  .tab-content.active{display:block;}
+  .en{background:#fffef7;border:1px solid #e8d98a;border-radius:3px;padding:.75rem;margin-bottom:.75rem;font-size:14px;line-height:1.5;color:var(--ink);}
+  .en:last-child{margin-bottom:0;}
+  .en-who{font-size:12px;color:var(--muted);margin-top:.35rem;}
+
+  /* WRITE PAGE */
+  .wpage-nav{background:var(--parchment-mid);border-bottom:1px solid var(--parchment-dark);padding:.75rem 2rem;display:flex;align-items:center;gap:1rem;}
+  .wv-tab{font-family:'Crimson Pro',serif;font-size:13px;padding:5px 14px;border-radius:3px;border:1px solid var(--parchment-dark);background:var(--parchment);color:var(--muted);cursor:pointer;transition:all .15s;}
+  .wv-tab:hover{border-color:var(--accent-light);color:var(--accent);}
+  .wv-tab.active{background:var(--ink);border-color:var(--ink);color:var(--gold);}
+  .write-main{max-width:1000px;margin:0 auto;padding:2rem 1.5rem;}
+  .wview{display:none;}
+  .wview.active{display:block;}
+  .stats-bar{display:flex;gap:1.5rem;background:var(--parchment-mid);border:1px solid var(--parchment-dark);border-radius:4px;padding:.75rem 1.25rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+  .sn{font-family:'Playfair Display',serif;font-size:20px;color:var(--accent);display:block;}
+  .sl{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;}
+  .story-ctx{background:#fff;border:1px solid var(--parchment-dark);border-radius:4px;padding:1.5rem 1.75rem;margin-bottom:1.5rem;}
+  .ctx-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem;}
+  .ssf p{font-size:18px;line-height:1.85;color:var(--ink);margin-bottom:.9rem;}
+  .ssf p:last-child{margin-bottom:0;}
+  .last-sent{background:var(--accent-faint);border-left:3px solid var(--accent-light);border-radius:0 3px 3px 0;padding:.65rem 1rem;margin-top:1rem;font-size:17px;line-height:1.7;color:var(--accent);font-style:italic;}
+  .submit-box{background:#fff;border:2px solid var(--accent-light);border-radius:4px;padding:1.25rem 1.5rem;margin-bottom:1.5rem;}
+  .sub-label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.65rem;}
+  .sent-input{width:100%;font-family:'Crimson Pro',serif;font-size:18px;line-height:1.7;color:var(--ink);background:var(--parchment);border:1px solid var(--parchment-dark);border-radius:3px;padding:.85rem 1rem;resize:none;outline:none;min-height:80px;}
+  .sent-input:focus{border-color:var(--accent-light);background:#fff;}
+  .sub-footer{display:flex;align-items:center;justify-content:space-between;margin-top:.75rem;}
+  .cc{font-size:13px;color:var(--muted);}
+  .cc.warn{color:var(--red);}
+  .q-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;}
+  .q-title{font-family:'Playfair Display',serif;font-size:16px;font-weight:400;color:var(--ink);}
+  .q-meta{font-size:13px;color:var(--muted);}
+  .qi{background:#fff;border:1px solid var(--parchment-dark);border-radius:4px;padding:1rem 1.25rem;margin-bottom:.75rem;}
+  .qi.mine{border-left:3px solid var(--gold);}
+  .qi-text{font-size:17px;line-height:1.7;color:var(--ink);font-style:italic;margin-bottom:.75rem;}
+  .qi-footer{display:flex;align-items:center;justify-content:space-between;}
+  .qi-author{display:flex;align-items:center;gap:.5rem;font-size:13px;color:var(--muted);}
+  .mav{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;}
+  .vbtn{background:none;border:1px solid var(--parchment-dark);border-radius:3px;padding:4px 10px;font-family:'Crimson Pro',serif;font-size:13px;color:var(--muted);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:4px;}
+  .vbtn:hover{border-color:var(--accent-light);color:var(--accent);}
+  .vbtn.voted{background:var(--accent-faint);border-color:var(--accent-light);color:var(--accent);}
+  .mine-badge{font-size:10px;letter-spacing:.07em;text-transform:uppercase;background:var(--gold);color:var(--ink);padding:2px 7px;border-radius:20px;}
+
+  /* EDITOR */
+  .ed-toolbar{background:var(--parchment-mid);border:1px solid var(--parchment-dark);border-radius:4px 4px 0 0;padding:.65rem 1rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;}
+  .ed-tl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+  .tool-btn{font-family:'Crimson Pro',serif;font-size:13px;padding:4px 12px;border-radius:3px;border:1px solid var(--parchment-dark);background:#fff;color:var(--muted);cursor:pointer;transition:all .15s;}
+  .tool-btn:hover{border-color:var(--accent-light);color:var(--accent);}
+  .ed-body{background:#fff;border:1px solid var(--parchment-dark);border-top:none;border-radius:0 0 4px 4px;padding:1.5rem 1.75rem;margin-bottom:1.5rem;}
+  .pb{padding:.65rem 0;border-bottom:1px solid var(--parchment-mid);cursor:pointer;}
+  .pb:last-child{border-bottom:none;}
+  .pb p{font-size:17px;line-height:1.8;color:var(--ink);transition:color .15s;}
+  .pb:hover p{color:var(--accent);}
+  .pb.sel{background:var(--accent-faint);border-radius:3px;padding:.65rem .75rem;margin:0 -.75rem;}
+  .pb.sel p{color:var(--accent);}
+  .pa{display:none;margin-top:.5rem;gap:.4rem;flex-wrap:wrap;}
+  .pb.sel .pa{display:flex;}
+  .pab{font-family:'Crimson Pro',serif;font-size:12px;padding:3px 10px;border-radius:3px;border:1px solid var(--parchment-dark);background:#fff;color:var(--muted);cursor:pointer;transition:all .15s;}
+  .pab:hover{border-color:var(--accent-light);color:var(--accent);}
+  .iea{width:100%;font-family:'Crimson Pro',serif;font-size:17px;line-height:1.8;color:var(--ink);background:var(--parchment);border:1px solid var(--accent-light);border-radius:3px;padding:.75rem 1rem;resize:none;outline:none;min-height:90px;margin-top:.5rem;}
+  .iebar{display:flex;gap:.5rem;margin-top:.5rem;}
+
+  /* LOCKED */
+  .locked-blk{background:var(--locked-bg);border:1px solid var(--locked-border);border-radius:4px;padding:1rem 1.25rem;margin-bottom:1.5rem;}
+  .locked-hdr{display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem;}
+  .locked-title{font-size:13px;font-weight:500;color:var(--locked);}
+  .locked-who{font-size:13px;color:var(--locked);opacity:.75;}
+  .locked-txt{font-size:16px;line-height:1.75;color:var(--locked);font-style:italic;opacity:.6;margin-bottom:.75rem;}
+  .locked-ft{display:flex;align-items:center;gap:.75rem;}
+  .ltimer{font-size:12px;color:var(--locked);opacity:.7;letter-spacing:.04em;}
+  .nbtn{font-family:'Crimson Pro',serif;font-size:13px;padding:4px 12px;border-radius:3px;border:1px solid var(--locked-border);background:transparent;color:var(--locked);cursor:pointer;transition:all .15s;}
+  .nbtn:hover,.nbtn.notified{background:var(--locked-border);}
+
+  /* TOAST */
+  .toast{font-size:14px;padding:.65rem 1.25rem;border-radius:4px;margin-bottom:1rem;display:none;align-items:center;gap:.5rem;}
+  .toast.show{display:flex;}
+  .tg{background:var(--green);color:#e8f2ec;}
+  .tb{background:var(--blue);color:#e8eef5;}
+
+  @media(max-width:760px){
+    .read-main{grid-template-columns:1fr;}
+    .sidebar{order:-1;}
+    .hero-stats{gap:1.5rem;}
+    .top-bar-nav a{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-title"><em>The Really Big Story</em></div>
+  <div class="top-bar-nav">
+    <a href="#" class="active-nav" onclick="gotoPage('read',this);return false;">Read</a>
+    <a href="#" onclick="gotoPage('write',this);return false;">Write</a>
+    <span class="role-badge role-contributor" id="role-badge">Contributor</span>
+  </div>
+</div>
+
+<div class="page-nav">
+  <span class="page-label">Page:</span>
+  <button class="ptab active" onclick="gotoPage('read',this)">Read the story</button>
+  <button class="ptab" onclick="gotoPage('write',this)">Write / Edit</button>
+</div>
+
+<!-- READ PAGE -->
+<div class="page active" id="page-read">
+  <div class="hero">
+    <div class="hero-eyebrow">One story. Infinite voices.</div>
+    <div class="hero-title">It was a dark<br>and <em>stormy night</em>...</div>
+    <div class="hero-opening">"The kind of night that makes you believe in ghosts — or at least wish you didn't."</div>
+    <div class="hero-stats">
+      <div><span class="hero-stat-num">3,847</span><span class="hero-stat-label">Contributors</span></div>
+      <div><span class="hero-stat-num">14</span><span class="hero-stat-label">Chapters</span></div>
+      <div><span class="hero-stat-num">284k</span><span class="hero-stat-label">Words written</span></div>
+      <div><span class="hero-stat-num">6</span><span class="hero-stat-label">Active goals</span></div>
+    </div>
+  </div>
+
+  <div class="read-main">
+    <div>
+      <div class="section-label">Chapters</div>
+      <div class="chapter-nav">
+        <button class="chapter-btn" onclick="setChapter(1,this)">I. The Storm</button>
+        <button class="chapter-btn active" onclick="setChapter(2,this)">II. The Stranger</button>
+        <button class="chapter-btn" onclick="setChapter(3,this)">III. The Letter</button>
+        <button class="chapter-btn" onclick="setChapter(4,this)">IV. The Crossing</button>
+        <button class="chapter-btn" onclick="setChapter(5,this)">V. What Remains</button>
+      </div>
+
+      <div class="ai-summary">
+        <div class="ai-label">AI summary — catch up in 30 seconds</div>
+        <div class="ai-summary-short"><p id="s-short">In Chapter I, a coastal storm wrecked a ship near the village. One passenger survived — tall, silent, clutching a letter addressed to someone twenty years dead. Elara, who hears voices in the waves, helped pull him from the surf.</p></div>
+        <button class="expand-btn" id="exp-btn" onclick="toggleSummary()"><span class="exp-arrow" id="exp-arr">▼</span> Read more detailed summary</button>
+        <div class="ai-summary-long" id="s-long">
+          <p id="lp1">Chapter I opens on an unseasonal storm striking an unnamed coastal village with unusual ferocity. We meet Elara, the lighthouse keeper's daughter, who has carried since childhood a strange sensitivity: she hears voices in the waves. Her grandmother first named this gift, and it has shaped her isolation ever since.</p>
+          <p id="lp2">As Elara climbs the lighthouse to tend the lantern, the waves begin screaming — a warning. She witnesses a ship founder on the rocks. Fishermen drag a single survivor from the surf: a tall man with rope-worn hands and deep-water eyes, carrying a letter addressed to a woman the village buried twenty years ago.</p>
+          <p id="lp3">Chapter II picks up the following morning. The stranger is awake in Elara's spare room, the letter folded deliberately under the lamp. She tries three languages. He doesn't respond until she speaks her grandmother's old coastal dialect — half-forgotten, rough as salt. He blinks. Once. Slowly. As if acknowledging a debt.</p>
+        </div>
+      </div>
+
+      <div class="chars-panel">
+        <div class="chars-hdr" onclick="toggleChars()">
+          <h3>Character recap</h3>
+          <div style="display:flex;align-items:center;gap:.75rem;">
+            <span style="font-size:12px;color:var(--muted);">5 characters</span>
+            <span class="chars-arrow" id="chars-arr">▼</span>
+          </div>
+        </div>
+        <div class="chars-body" id="chars-body">
+          <div class="cf-bar">
+            <button class="cf active" onclick="filterChars('all',this)">All</button>
+            <button class="cf" onclick="filterChars('main',this)">Main</button>
+            <button class="cf" onclick="filterChars('supporting',this)">Supporting</button>
+            <button class="cf" onclick="filterChars('mentioned',this)">Mentioned</button>
+          </div>
+          <div class="char-grid" id="char-grid"></div>
+        </div>
+      </div>
+
+      <div class="story-card">
+        <div class="story-card-hdr">
+          <span class="story-ch-label" id="ch-label">Chapter II · The Stranger</span>
+          <div class="story-meta">
+            <div class="av-row">
+              <div class="av" style="background:#d4b49a;color:#5a3218;">KL</div>
+              <div class="av" style="background:#a8c4b8;color:#1a4a3a;">MR</div>
+              <div class="av" style="background:#b4a8d4;color:#2e1a5a;">YP</div>
+              <div class="av" style="background:#c4b8a8;color:#3a3018;">+9</div>
+            </div>
+            <span>12 contributors</span>
+          </div>
+        </div>
+        <div class="story-body" id="story-body">
+          <p>The man they pulled from the surf spoke no language anyone in the village recognized. He was tall — unusually so — with hands roughened by rope-work and eyes the color of deep water. The doctor said he was perhaps forty. Elara thought he looked older than the sea itself.</p>
+          <p>She found him in the morning, sitting up in the spare room, staring at the wall as though reading something written there that no one else could see. He had folded the letter into a perfect square and placed it beneath the oil lamp, and something in the deliberateness of the gesture told her he did not want it discussed.</p>
+          <p>"You're safe," she said in three languages. He turned to look at her only when she said it in the fourth — an old coastal dialect her grandmother had taught her, half-forgotten, rough as salt on the tongue. His expression did not change, but he blinked. Once. Slowly. As if acknowledging a debt.</p>
+        </div>
+      </div>
+
+      <div class="cta-bar">
+        <span class="cta-bar-text">Where does the story go next? Add your voice.</span>
+        <button class="btn btn-gold" onclick="gotoPage('write',null)">Go to Write →</button>
+      </div>
+
+      <div class="sc">
+        <div class="tab-bar">
+          <button class="tab active" onclick="setTab('notes',this)">Editor notes</button>
+          <button class="tab" onclick="setTab('history',this)">Revision history</button>
+        </div>
+        <div id="tab-notes" class="tab-content active" style="padding:1rem;">
+          <div class="en">The stranger's motivations feel opaque in a compelling way — but we need at least one more scene where we glimpse what he <em>wants</em> before Chapter V.<div class="en-who">— Editor Marguerite · 2 days ago</div></div>
+          <div class="en">The dialect detail is wonderful but inconsistently applied. Elara should use it only when deeply emotional. Let's preserve its power.<div class="en-who">— Editor Tomáš · 4 days ago</div></div>
+        </div>
+        <div id="tab-history" class="tab-content" style="padding:1rem;font-size:14px;color:var(--muted);line-height:1.7;">
+          <div style="padding:.5rem 0;border-bottom:1px solid var(--parchment-mid);">Paragraph 3 revised by <strong>YaelP</strong> · 1 hr ago</div>
+          <div style="padding:.5rem 0;border-bottom:1px solid var(--parchment-mid);">Paragraph added by <strong>KiraL</strong> · 3 hrs ago</div>
+          <div style="padding:.5rem 0;border-bottom:1px solid var(--parchment-mid);">AI summary regenerated · 5 hrs ago</div>
+          <div style="padding:.5rem 0;">Chapter II opened by <strong>Editor Marguerite</strong> · 2 days ago</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="sc">
+        <div class="sc-head"><h3>Active goals</h3></div>
+        <div class="sc-body">
+          <div class="goal"><div class="goal-top"><span class="goal-title">Strengthen the stranger's backstory</span><span class="sp sp-prog">In progress</span></div><div class="pbar"><div class="pfill" style="width:62%;"></div></div><div class="goal-meta">62% · 8 contributors working</div></div>
+          <div class="goal"><div class="goal-top"><span class="goal-title">Resolve the letter's recipient mystery</span><span class="sp sp-open">Open</span></div><div class="pbar"><div class="pfill" style="width:18%;background:var(--green);"></div></div><div class="goal-meta">18% · 3 contributors working</div></div>
+          <div class="goal"><div class="goal-top"><span class="goal-title">Introduce a second point-of-view character</span><span class="sp sp-done">Done</span></div><div class="pbar"><div class="pfill" style="width:100%;background:var(--muted);"></div></div><div class="goal-meta">Completed · Ch. III</div></div>
+          <div style="margin-top:.75rem;"><button class="btn btn-gd btn-sm" style="width:100%;">+ Propose a new goal</button></div>
+        </div>
+      </div>
+      <div class="sc">
+        <div class="sc-head"><h3>Recent contributors</h3></div>
+        <div class="sc-body" style="padding-top:.5rem;padding-bottom:.5rem;">
+          <div class="cr"><div class="cr-av" style="background:#f0e0d0;color:#7a3e1a;">KL</div><div><div class="cr-name">KiraL</div><div class="cr-words">Added 340 words · today</div></div><span class="role-badge role-contributor" style="font-size:10px;">Writer</span></div>
+          <div class="cr"><div class="cr-av" style="background:#d0e8e0;color:#1a5a3a;">MR</div><div><div class="cr-name">Marguerite</div><div class="cr-words">Edited Ch. II · 2 days ago</div></div><span class="role-badge role-editor" style="font-size:10px;">Editor</span></div>
+          <div class="cr"><div class="cr-av" style="background:#ddd0f0;color:#3a1a7a;">YP</div><div><div class="cr-name">YaelP</div><div class="cr-words">Revised para 3 · 1 hr ago</div></div><span class="role-badge role-contributor" style="font-size:10px;">Writer</span></div>
+        </div>
+      </div>
+      <div class="sc">
+        <div class="sc-head"><h3>Community pledge</h3></div>
+        <div class="sc-body">
+          <div style="font-size:14px;line-height:1.7;color:var(--muted);font-style:italic;">"This story belongs to everyone. We write without hate, without cruelty toward one another, and with respect for every voice that joins the page."</div>
+          <div style="margin-top:.75rem;font-size:12px;color:var(--muted);">You agreed to the contributor guidelines on joining. <a href="#" style="color:var(--accent-light);">Review them.</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WRITE PAGE -->
+<div class="page" id="page-write">
+  <div class="wpage-nav">
+    <span class="page-label">View as:</span>
+    <button class="wv-tab active" onclick="switchWV('contributor',this)">Contributor</button>
+    <button class="wv-tab" onclick="switchWV('editor',this)">Editor</button>
+  </div>
+
+  <div class="write-main">
+
+    <!-- CONTRIBUTOR -->
+    <div class="wview active" id="wv-contributor">
+      <div class="stats-bar">
+        <div><span class="sn" id="sub-count">7</span><span class="sl">Submissions today</span></div>
+        <div><span class="sn">23</span><span class="sl">Voting open</span></div>
+        <div><span class="sn">4</span><span class="sl">Accepted this week</span></div>
+        <div><span class="sn">2</span><span class="sl">Your contributions</span></div>
+      </div>
+      <div class="story-ctx">
+        <div class="ctx-label">The story so far — end of Chapter II</div>
+        <div class="ssf">
+          <p>She found him in the morning, sitting up in the spare room, staring at the wall as though reading something written there that no one else could see.</p>
+          <p>He had folded the letter into a perfect square and placed it beneath the oil lamp, and something in the deliberateness of the gesture told her he did not want it discussed.</p>
+        </div>
+        <div class="last-sent">"You're safe," she said in three languages — and on the fourth, something in him shifted.<div style="font-size:12px;color:var(--accent);opacity:.7;margin-top:.4rem;font-style:normal;letter-spacing:.05em;text-transform:uppercase;">↑ Last accepted sentence · by KiraL · 2 hrs ago</div></div>
+      </div>
+
+      <div id="toast-sub" class="toast tg"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="#e8f2ec" stroke-width="1.5"/><path d="M5 8l2 2 4-4" stroke="#e8f2ec" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Your sentence is in the queue — others are voting now.</div>
+
+      <div class="submit-box">
+        <div class="sub-label">Write the next sentence</div>
+        <textarea class="sent-input" id="sent-input" placeholder="He turned to face her for the first time..." oninput="updateCC()"></textarea>
+        <div class="sub-footer">
+          <span class="cc" id="cc">0 / 280</span>
+          <div style="display:flex;gap:.5rem;">
+            <button class="btn btn-gd btn-sm" onclick="clearSent()">Clear</button>
+            <button class="btn btn-gold btn-sm" onclick="submitSent()">Submit to queue →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="q-hdr"><span class="q-title">In the queue — vote for your favourite</span><span class="q-meta">6 submissions · voting closes in 4 hrs</span></div>
+
+      <div class="qi mine" id="q-mine" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;"><span class="mine-badge">Your submission</span></div>
+        <div class="qi-text" id="q-mine-text"></div>
+        <div class="qi-footer"><span class="qi-author"><div class="mav" style="background:#f0e0d0;color:#7a3e1a;">YO</div>You · just now</span><span style="font-size:13px;color:var(--muted);">Awaiting votes</span></div>
+      </div>
+      <div class="qi"><div class="qi-text">He rose slowly from the bed, and the way he moved — deliberate, unhurried, as if gravity were something he had made peace with long ago — told her this was not a man who had ever been in a hurry.</div><div class="qi-footer"><span class="qi-author"><div class="mav" style="background:#d4b49a;color:#5a3218;">KL</div>KiraL · 1 hr ago</span><button class="vbtn voted" id="v1" onclick="tvote('v1','vc1')"><span>▲</span><span id="vc1">14</span></button></div></div>
+      <div class="qi"><div class="qi-text">She noticed his eyes had changed colour — or perhaps the light had, or perhaps she was only now seeing them clearly for the first time.</div><div class="qi-footer"><span class="qi-author"><div class="mav" style="background:#b4a8d4;color:#2e1a5a;">YP</div>YaelP · 2 hrs ago</span><button class="vbtn" id="v2" onclick="tvote('v2','vc2')"><span>▲</span><span id="vc2">9</span></button></div></div>
+      <div class="qi"><div class="qi-text">Without a word, he crossed to the window and stood with his back to her, and she understood that whatever he was looking for, it was not inside this room.</div><div class="qi-footer"><span class="qi-author"><div class="mav" style="background:#a8c4b8;color:#1a4a3a;">MR</div>MarcusR · 3 hrs ago</span><button class="vbtn" id="v3" onclick="tvote('v3','vc3')"><span>▲</span><span id="vc3">7</span></button></div></div>
+      <div class="qi"><div class="qi-text">The letter, she noticed, was gone from beneath the lamp.</div><div class="qi-footer"><span class="qi-author"><div class="mav" style="background:#c8d4b4;color:#2a3a18;">SJ</div>SylviaJ · 4 hrs ago</span><button class="vbtn" id="v4" onclick="tvote('v4','vc4')"><span>▲</span><span id="vc4">21</span></button></div></div>
+    </div>
+
+    <!-- EDITOR -->
+    <div class="wview" id="wv-editor">
+      <div class="stats-bar">
+        <div><span class="sn">3</span><span class="sl">Sections open</span></div>
+        <div><span class="sn">1</span><span class="sl">Currently locked</span></div>
+        <div><span class="sn">12</span><span class="sl">Queue awaiting verdict</span></div>
+        <div><span class="sn">2</span><span class="sl">Open goals</span></div>
+      </div>
+      <div class="ed-toolbar">
+        <span class="ed-tl">Select a paragraph to:</span>
+        <button class="tool-btn">Smooth prose</button>
+        <button class="tool-btn">Flag issue</button>
+        <button class="tool-btn">Add note</button>
+        <button class="tool-btn">Lock for editing</button>
+        <button class="tool-btn">Accept queue winner</button>
+      </div>
+      <div class="ed-body">
+        <div class="pb" onclick="selPara(this,0)" id="pb0">
+          <p>The man they pulled from the surf spoke no language anyone in the village recognized. He was tall — unusually so — with hands roughened by rope-work and eyes the color of deep water.</p>
+          <div class="pa">
+            <button class="pab" onclick="startIE(0,event)">Edit inline</button>
+            <button class="pab" onclick="doFlag(event)">Flag</button>
+            <button class="pab" onclick="doNote(event)">Add note</button>
+            <button class="pab" onclick="doLock(0,event)">Lock section</button>
+          </div>
+          <div id="ie0" style="display:none;"><textarea class="iea" id="iet0">The man they pulled from the surf spoke no language anyone in the village recognized. He was tall — unusually so — with hands roughened by rope-work and eyes the color of deep water.</textarea><div class="iebar"><button class="btn btn-gold btn-sm" onclick="saveIE(0,event)">Save revision</button><button class="btn btn-gd btn-sm" onclick="cancelIE(0,event)">Cancel</button></div></div>
+        </div>
+        <div class="pb" onclick="selPara(this,1)" id="pb1">
+          <p>The doctor said he was perhaps forty. Elara thought he looked older than the sea itself.</p>
+          <div class="pa">
+            <button class="pab" onclick="startIE(1,event)">Edit inline</button>
+            <button class="pab" onclick="doFlag(event)">Flag</button>
+            <button class="pab" onclick="doNote(event)">Add note</button>
+            <button class="pab" onclick="doLock(1,event)">Lock section</button>
+          </div>
+          <div id="ie1" style="display:none;"><textarea class="iea" id="iet1">The doctor said he was perhaps forty. Elara thought he looked older than the sea itself.</textarea><div class="iebar"><button class="btn btn-gold btn-sm" onclick="saveIE(1,event)">Save revision</button><button class="btn btn-gd btn-sm" onclick="cancelIE(1,event)">Cancel</button></div></div>
+        </div>
+        <div class="pb" onclick="selPara(this,2)" id="pb2">
+          <p>She found him in the morning, sitting up in the spare room, staring at the wall as though reading something written there that no one else could see. He had folded the letter into a perfect square and placed it beneath the oil lamp.</p>
+          <div class="pa">
+            <button class="pab" onclick="startIE(2,event)">Edit inline</button>
+            <button class="pab" onclick="doFlag(event)">Flag</button>
+            <button class="pab" onclick="doNote(event)">Add note</button>
+            <button class="pab" onclick="doLock(2,event)">Lock section</button>
+          </div>
+          <div id="ie2" style="display:none;"><textarea class="iea" id="iet2">She found him in the morning, sitting up in the spare room, staring at the wall as though reading something written there that no one else could see. He had folded the letter into a perfect square and placed it beneath the oil lamp.</textarea><div class="iebar"><button class="btn btn-gold btn-sm" onclick="saveIE(2,event)">Save revision</button><button class="btn btn-gd btn-sm" onclick="cancelIE(2,event)">Cancel</button></div></div>
+        </div>
+      </div>
+
+      <div class="locked-blk" id="locked-blk" style="display:none;">
+        <div class="locked-hdr">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="8" rx="1.5" stroke="#4a3a1a" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" stroke="#4a3a1a" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span class="locked-title">Locked for editing</span>
+          <span class="locked-who" id="locked-who">· You are working here</span>
+        </div>
+        <div class="locked-txt" id="locked-prev"></div>
+        <div class="locked-ft">
+          <span class="ltimer" id="ltimer">Unlocks in 30:00</span>
+          <button class="nbtn" id="nbtn" onclick="toggleNotify()">Notify me when free</button>
+        </div>
+      </div>
+
+      <div id="ed-toast" class="toast tb"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="#e8eef5" stroke-width="1.5"/><path d="M5 8l2 2 4-4" stroke="#e8eef5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="ed-toast-msg">Section locked. You have 30 minutes.</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const characters=[
+  {id:'elara',name:'Elara',initials:'EL',role:'main',roleLabel:'Protagonist',avatarBg:'#d4b49a',avatarColor:'#5a3218',snippet:'Lighthouse keeper\'s daughter. Hears voices in the waves.',detail:'Elara has lived her whole life on the coast, shaped by the sea and by her grandmother\'s teachings. She is quiet, observant, and deeply intuitive. Her ability to hear meaning in the waves has left her somewhat apart from the rest of the village.',traits:'Perceptive · Isolated · Brave · Linguistically gifted',appears:[1,2,3,4,5],lastSeen:'Ch. II'},
+  {id:'rael',name:'Rael',initials:'RA',role:'main',roleLabel:'The Stranger',avatarBg:'#b4c4d4',avatarColor:'#1a2e4a',snippet:'Shipwreck survivor. Carries a letter for the dead.',detail:'Rael gives only one name — the name she can use, not necessarily his real one. He is guarded, deliberate, and clearly carrying a long history. He responds only to Elara\'s old coastal dialect.',traits:'Guarded · Purposeful · Weathered · Enigmatic',appears:[2,3,4,5],lastSeen:'Ch. IV'},
+  {id:'hareth',name:'Councillor Hareth',initials:'CH',role:'supporting',roleLabel:'Supporting — antagonist-adjacent',avatarBg:'#c8c4b0',avatarColor:'#3a3618',snippet:'Village elder. Recognizes the name on the letter.',detail:'Hareth has governed this coast for thirty years. He buried his sister\'s name twenty-two years ago after she was lost in the great crossing. The letter\'s arrival forces him to reckon with a past he deliberately sealed.',traits:'Controlled · Haunted · Politically cautious · Grieving',appears:[3,5],lastSeen:'Ch. V'},
+  {id:'grandmother',name:'The Grandmother',initials:'GM',role:'mentioned',roleLabel:'Referenced — deceased',avatarBg:'#d0c8b8',avatarColor:'#4a3e28',snippet:'Taught Elara the old coastal dialect and the gift of listening.',detail:'Never seen in the present timeline, the grandmother exists in Elara\'s memory and in the old coastal dialect she left behind. She is the thread connecting Elara\'s gift to the deeper history of the coast.',traits:'Mysterious in memory · Wise · Connected to the old ways',appears:[1,2,5],lastSeen:'Ch. V (referenced)'},
+  {id:'woman',name:'The Woman in the Chapel',initials:'WC',role:'supporting',roleLabel:'Supporting — late reveal',avatarBg:'#c8b4c0',avatarColor:'#4a1a3a',snippet:'Ancient. Patient. Waiting in the ruined chapel on the island.',detail:'She appears only in Chapter V — she is the letter\'s true recipient. Her eyes are the same deep water color as Rael\'s. She has been on the island long enough to have made peace with waiting.',traits:'Ancient · Still · Knowing · Connected to Rael',appears:[5],lastSeen:'Ch. V'}
+];
+
+const chs={
+  1:{label:'I. The Storm',ss:'In Chapter I, a fierce coastal storm batters a small village. Elara watches helplessly as a ship founders on the rocks. One passenger survives — clutching a letter addressed to someone twenty years dead.',lp1:'Chapter I opens on an unseasonal storm striking an unnamed coastal village with unusual ferocity. We meet Elara, the lighthouse keeper\'s daughter, who has carried since childhood a strange sensitivity: she hears voices in the waves.',lp2:'As Elara climbs the lighthouse, the waves begin screaming. Fishermen drag one survivor from the surf: a tall man with rope-worn hands, carrying a letter addressed to a woman the village buried twenty years ago.',lp3:'The chapter ends on this impossible detail: the name on the envelope, the village\'s quiet dread, and Elara — already sensing that what washed ashore is not finished arriving.',text:['The storm came from the northwest with no warning anyone in the village could remember. It tore the shutters from Margold\'s bakery and sent the harbor boats spinning like toys. Elara climbed the lighthouse stairs three at a time, her lantern guttering in the updraft.','Below, the waves were speaking. They always spoke — this she had known since childhood, when her grandmother had first put a hand to her ear and said, listen. But tonight they were screaming, which meant something was coming that the sea did not want to receive.','She saw the ship first as a silhouette against the lightning. Then as a sound: a groan of timber and a crack she felt in her back teeth. Then as a man, impossibly, walking out of the surf.']},
+  2:{label:'II. The Stranger',ss:'In Chapter I, a coastal storm produced a single survivor. Chapter II opens the morning after: the stranger is awake in the spare room, silent. Elara attempts communication — and her grandmother\'s old dialect seems to reach him.',lp1:'Chapter II opens the morning after the wreck. The stranger is awake, sitting with unusual stillness in Elara\'s spare room, staring at the wall. He has folded the letter into a deliberate square and placed it under the lamp.',lp2:'Elara attempts to communicate in three languages. Nothing. On the fourth — her grandmother\'s half-forgotten coastal dialect — he blinks. Once. Slowly.',lp3:'The chapter is quiet and tense, full of what is not said. The letter sits folded under the lamp like a sealed verdict.',text:['The man they pulled from the surf spoke no language anyone in the village recognized. He was tall — unusually so — with hands roughened by rope-work and eyes the color of deep water. The doctor said he was perhaps forty. Elara thought he looked older than the sea itself.','She found him in the morning, sitting up in the spare room, staring at the wall as though reading something written there that no one else could see. He had folded the letter into a perfect square and placed it beneath the oil lamp, and something in the deliberateness of the gesture told her he did not want it discussed.','"You\'re safe," she said in three languages. He turned to look at her only when she said it in the fourth — an old coastal dialect her grandmother had taught her, half-forgotten, rough as salt on the tongue. His expression did not change, but he blinked. Once. Slowly. As if acknowledging a debt.']},
+  3:{label:'III. The Letter',ss:'Chapter III introduces Councillor Hareth, who recognizes the name on the letter. He believed its intended recipient — his sister — drowned in the great crossing. The stranger\'s arrival upends everything.',lp1:'We shift to Councillor Hareth\'s perspective. He has not spoken his sister\'s name aloud in twenty-two years. When a fisherman\'s boy brings him the salvaged letter, Hareth stands motionless for a long time.',lp2:'The name on the envelope is unmistakably hers. Hareth believed she drowned in the great crossing. Now he must confront the possibility that she didn\'t.',lp3:'The chapter ends with Hareth\'s controlled, frightened question: "Where is the man who carried this?"',text:['Hareth had not spoken his sister\'s name aloud in twenty-two years. He had arranged it so that no one would speak it in his presence, and the village, as villages do, had quietly obliged.','When the fisherman\'s boy knocked on his door and showed him the name on the salvaged letter — the ink blurred but legible, the handwriting unmistakably hers — Hareth did not move for a long time.','"Where," he said at last, "is the man who carried this?"']},
+  4:{label:'IV. The Crossing',ss:'Elara and Rael take a boat to the offshore island. On the water, Rael reveals his name — and fragments of a story about a woman who may have survived the great crossing after all.',lp1:'Elara rows Rael to the island offshore. He gives her a name: Rael. He makes clear this is the name she can use — not necessarily his only one.',lp2:'As the island approaches, Rael speaks more than he has in two days: "She is alive." Not quite a statement, not quite a prayer.',lp3:'The chapter is spare and wind-driven, full of salt and silence and the weight of what one person promises another across impossible distances.',text:['He told her his name on the water. Or rather: he told her the name she could use, which she understood was different. Rael. Two syllables, clean as a bell.','The rowing was hard against the current and she did not talk because she needed her breath and because she sensed he was finally ready to speak. He was looking at the island the way people look at things they have been picturing for a very long time.','"She is alive," he said. It was not a question and it was not, quite, a statement. It was something closer to a prayer said aloud to test whether the sky would contradict it.']},
+  5:{label:'V. What Remains',ss:'All threads converge in the island\'s ruined chapel. The letter is delivered. The woman who receives it has the same deep-water eyes as Rael. Elara stands witness to something that was never meant for her — but now inescapably is.',lp1:'The woman in the chapel has been waiting long enough to have forgotten impatience. Rael stops in the doorway. They look at each other across twenty-two years of silence.',lp2:'Neither speaks. The silence is so full that Elara looks away — and finds herself reading old words carved into the chapel walls in her grandmother\'s language.',lp3:'She realizes she was brought here not as a translator but as a witness. Someone had to remember this, and she is the only one young enough to carry it forward.',text:['The woman in the chapel was ancient. She sat in the one chair that remained whole among the rubble, wrapped in a coat too large for her, her hands folded in her lap with the patience of someone who had been waiting long enough to have forgotten what impatience felt like.','Rael stopped in the doorway. They looked at each other across twenty years and a ruined nave, and neither of them spoke, and the silence was so full that Elara had to look away.','She looked instead at the walls — at the old words carved there in the coastal dialect, her grandmother\'s language, the one she had thought was lost. And she understood, suddenly, why she was here. Not as a translator. As a witness. Someone had to remember this, and she was the only one young enough to carry it forward.']}
+};
+
+/* PAGE NAV */
+function gotoPage(p, el){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.ptab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.top-bar-nav a').forEach(x=>x.classList.remove('active-nav'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('.ptab').forEach(t=>{if(t.getAttribute('onclick')&&t.getAttribute('onclick').includes("'"+p+"'"))t.classList.add('active');});
+  document.querySelectorAll('.top-bar-nav a').forEach(a=>{if(a.getAttribute('onclick')&&a.getAttribute('onclick').includes("'"+p+"'"))a.classList.add('active-nav');});
+  const badge=document.getElementById('role-badge');
+  if(p==='write'&&document.getElementById('wv-editor').classList.contains('active')){badge.textContent='Editor';badge.className='role-badge role-editor';}
+  else{badge.textContent='Contributor';badge.className='role-badge role-contributor';}
+}
+
+/* READ PAGE */
+let sumOpen=false,charsOpen=false,cf='all',selP=null;
+
+function setChapter(n,btn){
+  document.querySelectorAll('.chapter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const c=chs[n];
+  document.getElementById('s-short').textContent=c.ss;
+  document.getElementById('lp1').textContent=c.lp1;
+  document.getElementById('lp2').textContent=c.lp2;
+  document.getElementById('lp3').textContent=c.lp3;
+  document.getElementById('story-body').innerHTML=c.text.map(t=>`<p>${t}</p>`).join('');
+  document.getElementById('ch-label').textContent='Chapter '+c.label;
+  if(sumOpen){sumOpen=false;document.getElementById('s-long').classList.remove('open');document.getElementById('exp-btn').innerHTML='<span class="exp-arrow" id="exp-arr">▼</span> Read more detailed summary';}
+}
+
+function toggleSummary(){
+  sumOpen=!sumOpen;
+  document.getElementById('s-long').classList.toggle('open',sumOpen);
+  document.getElementById('exp-btn').innerHTML=`<span class="exp-arrow${sumOpen?' open':''}" id="exp-arr">▼</span> ${sumOpen?'Show less':'Read more detailed summary'}`;
+}
+
+function toggleChars(){
+  charsOpen=!charsOpen;
+  document.getElementById('chars-body').classList.toggle('open',charsOpen);
+  document.getElementById('chars-arr').classList.toggle('open',charsOpen);
+}
+
+function filterChars(type,btn){
+  document.querySelectorAll('.cf').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');cf=type;renderChars();
+}
+
+function renderChars(){
+  const f=cf==='all'?characters:characters.filter(c=>c.role===cf);
+  const g=document.getElementById('char-grid');
+  g.style.gridTemplateColumns=`repeat(${Math.min(f.length,2)},minmax(0,1fr))`;
+  g.innerHTML=f.map(c=>`<div class="char-card" id="card-${c.id}" onclick="toggleChar('${c.id}')"><div class="char-top"><div class="char-av" style="background:${c.avatarBg};color:${c.avatarColor};">${c.initials}</div><div><div class="char-name">${c.name}</div><div class="char-role-tag">${c.roleLabel}</div></div></div><div class="char-snippet">"${c.snippet}"</div><div class="char-detail" id="detail-${c.id}"><p>${c.detail}</p><div class="char-dl">Key traits</div><p style="font-size:13px;color:var(--muted);">${c.traits}</p><div class="char-dl">Appears in</div><div class="char-appears">${c.appears.map(n=>`<span class="ch-pill">Ch. ${['I','II','III','IV','V'][n-1]}</span>`).join('')}</div><div class="char-dl">Last seen</div><p style="font-size:13px;color:var(--muted);">${c.lastSeen}</p></div></div>`).join('');
+}
+
+function toggleChar(id){
+  const card=document.getElementById('card-'+id),detail=document.getElementById('detail-'+id),isOpen=detail.classList.contains('open');
+  document.querySelectorAll('.char-detail').forEach(d=>d.classList.remove('open'));
+  document.querySelectorAll('.char-card').forEach(c=>c.classList.remove('expanded'));
+  if(!isOpen){detail.classList.add('open');card.classList.add('expanded');}
+}
+
+function setTab(id,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');document.getElementById('tab-'+id).classList.add('active');
+}
+
+/* WRITE PAGE */
+function switchWV(v,btn){
+  document.querySelectorAll('.wv-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.wview').forEach(x=>x.classList.remove('active'));
+  document.getElementById('wv-'+v).classList.add('active');
+  const badge=document.getElementById('role-badge');
+  if(v==='editor'){badge.textContent='Editor';badge.className='role-badge role-editor';}
+  else{badge.textContent='Contributor';badge.className='role-badge role-contributor';}
+}
+
+function updateCC(){const v=document.getElementById('sent-input').value.length,c=document.getElementById('cc');c.textContent=v+' / 280';c.classList.toggle('warn',v>260);}
+function clearSent(){document.getElementById('sent-input').value='';updateCC();}
+
+function submitSent(){
+  const inp=document.getElementById('sent-input'),text=inp.value.trim();
+  if(!text)return;
+  document.getElementById('q-mine-text').textContent=text;
+  document.getElementById('q-mine').style.display='block';
+  inp.value='';updateCC();
+  const t=document.getElementById('toast-sub');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3500);
+  const sc=document.getElementById('sub-count');sc.textContent=parseInt(sc.textContent)+1;
+}
+
+function tvote(bid,cid){const b=document.getElementById(bid),c=document.getElementById(cid),v=b.classList.toggle('voted');c.textContent=parseInt(c.textContent)+(v?1:-1);}
+
+function selPara(el,idx){
+  if(selP===el){el.classList.remove('sel');selP=null;return;}
+  document.querySelectorAll('.pb').forEach(p=>p.classList.remove('sel'));
+  el.classList.add('sel');selP=el;
+}
+
+function startIE(idx,e){e.stopPropagation();document.getElementById('ie'+idx).style.display='block';}
+function saveIE(idx,e){
+  e.stopPropagation();
+  document.getElementById('pb'+idx).querySelector('p').textContent=document.getElementById('iet'+idx).value;
+  document.getElementById('ie'+idx).style.display='none';
+  if(selP){selP.classList.remove('sel');selP=null;}
+  showET('Revision saved — pending review.');
+}
+function cancelIE(idx,e){e.stopPropagation();document.getElementById('ie'+idx).style.display='none';}
+function doFlag(e){e.stopPropagation();showET('Paragraph flagged for review.');}
+function doNote(e){e.stopPropagation();showET('Note added and visible to contributors.');}
+
+let lt=null,ls=1800;
+function doLock(idx,e){
+  e.stopPropagation();
+  if(selP){selP.classList.remove('sel');selP=null;}
+  const preview=document.getElementById('pb'+idx).querySelector('p').textContent.substring(0,55)+'...';
+  document.getElementById('locked-prev').textContent='"'+preview+'"';
+  document.getElementById('locked-blk').style.display='block';
+  ls=1800;if(lt)clearInterval(lt);
+  lt=setInterval(()=>{ls--;if(ls<=0){clearInterval(lt);document.getElementById('locked-blk').style.display='none';return;}const m=Math.floor(ls/60),s=ls%60;document.getElementById('ltimer').textContent='Unlocks in '+m+':'+(s<10?'0':'')+s;},1000);
+  showET('Section locked. You have 30 minutes.');
+}
+
+function toggleNotify(){const b=document.getElementById('nbtn'),n=b.classList.toggle('notified');b.textContent=n?"We'll notify you when it's free":"Notify me when free";}
+
+function showET(msg){
+  const t=document.getElementById('ed-toast');document.getElementById('ed-toast-msg').textContent=msg;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+renderChars();
+</script>
+</body>
+</html>
